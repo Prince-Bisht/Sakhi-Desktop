@@ -30,6 +30,10 @@ export interface ChatResult {
   correction_rounds?: number;
   total_latency_ms?: number;
   latency_ms?: number;
+  conversation_id?: string;
+  execution_mode?: string;
+  history_messages_available?: number;
+  external_context_enabled?: boolean;
   votes?: Vote[];
   council?: {
     decision: string;
@@ -64,11 +68,33 @@ export interface UsageRecord {
   average_latency_ms: number | null;
 }
 
+export interface Conversation {
+  id: string;
+  title: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SavedMessage {
+  id: number;
+  role: "user" | "assistant";
+  content: string;
+  created_at: string;
+}
+
+export interface MemoryRecord {
+  id: number;
+  memory_key: string;
+  memory_value: string;
+  category: string;
+  created_at: string;
+  updated_at: string;
+}
+
 async function request<T>(
   path: string,
   options: RequestInit = {}
 ): Promise<T> {
-
   const response = await fetch(
     `${API_URL}${path}`,
     options
@@ -83,11 +109,25 @@ async function request<T>(
   return response.json() as Promise<T>;
 }
 
+function jsonRequest(
+  method: string,
+  data: unknown
+): RequestInit {
+  return {
+    method,
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(data)
+  };
+}
+
 export function getHealth() {
   return request<{
     status: string;
     configured_providers: number;
     total_providers: number;
+    memory_ready?: boolean;
   }>("/health");
 }
 
@@ -102,19 +142,79 @@ export function getUsage() {
 export function sendMessage(
   message: string,
   language: string,
-  assistantName: string
+  assistantName: string,
+  conversationId: string | null = null,
+  useExternalContext = false
 ) {
-  return request<ChatResult>("/chat", {
-    method: "POST",
-
-    headers: {
-      "Content-Type": "application/json"
-    },
-
-    body: JSON.stringify({
+  return request<ChatResult>(
+    "/chat",
+    jsonRequest("POST", {
       message,
       language,
-      assistant_name: assistantName
+      assistant_name: assistantName,
+      conversation_id: conversationId,
+      use_external_context: useExternalContext
     })
-  });
+  );
+}
+
+export function getConversations() {
+  return request<Conversation[]>(
+    "/conversations"
+  );
+}
+
+export function createConversation(
+  title = "New conversation"
+) {
+  return request<{
+    success: boolean;
+    conversation_id: string;
+  }>(
+    "/conversations",
+    jsonRequest("POST", { title })
+  );
+}
+
+export function getConversationHistory(
+  id: string
+) {
+  return request<SavedMessage[]>(
+    `/conversations/${encodeURIComponent(id)}`
+  );
+}
+
+export function deleteConversation(
+  id: string
+) {
+  return request<{ success: boolean }>(
+    `/conversations/${encodeURIComponent(id)}`,
+    { method: "DELETE" }
+  );
+}
+
+export function getMemories() {
+  return request<MemoryRecord[]>("/memories");
+}
+
+export function saveMemory(
+  key: string,
+  value: string,
+  category = "general"
+) {
+  return request<{ success: boolean }>(
+    "/memories",
+    jsonRequest("POST", {
+      key,
+      value,
+      category
+    })
+  );
+}
+
+export function deleteMemory(key: string) {
+  return request<{ success: boolean }>(
+    `/memories/${encodeURIComponent(key)}`,
+    { method: "DELETE" }
+  );
 }

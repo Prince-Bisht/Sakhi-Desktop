@@ -17,7 +17,7 @@ body {
   min-width: 360px;
 }
 
-button, input, select {
+button, input, select, textarea {
   font: inherit;
 }
 
@@ -32,7 +32,8 @@ button:disabled {
 
 button:focus-visible,
 input:focus-visible,
-select:focus-visible {
+select:focus-visible,
+textarea:focus-visible {
   outline: 2px solid #818cf8;
   outline-offset: 3px;
 }
@@ -46,21 +47,23 @@ select:focus-visible {
 /* Sidebar */
 
 .sidebar {
-  width: 205px;
+  width: 215px;
   flex-shrink: 0;
   background: #101622;
   border-right: 1px solid #232d40;
-  padding: 28px 15px;
+  padding: 22px 14px;
   display: flex;
   flex-direction: column;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #303b51 transparent;
 }
 
 .brand {
   font-size: 27px;
   font-weight: 750;
   letter-spacing: 4px;
-  margin: 0 10px 35px;
+  margin: 0 10px 25px;
 }
 
 .brand span {
@@ -75,21 +78,36 @@ select:focus-visible {
   margin-top: 8px;
 }
 
+.new-chat-button {
+  width: 100%;
+  padding: 12px;
+  background: #252e46;
+  color: #e8edf7;
+  border: 1px solid #3a4564;
+  border-radius: 9px;
+  text-align: left;
+  font-size: 13px;
+  margin-bottom: 18px;
+}
+
+.new-chat-button:hover:not(:disabled) {
+  background: #303b56;
+}
+
 .navigation {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 4px;
 }
 
 .nav-button {
   border: 1px solid transparent;
   background: transparent;
   color: #96a3b9;
-  padding: 12px;
+  padding: 10px 12px;
   border-radius: 9px;
   text-align: left;
   font-size: 13px;
-  transition: 0.2s ease;
 }
 
 .nav-button:hover {
@@ -105,9 +123,82 @@ select:focus-visible {
 
 .sidebar-footer {
   margin-top: auto;
-  padding-top: 25px;
+  padding-top: 20px;
   color: #77849b;
   font-size: 11px;
+}
+
+/* Saved conversations */
+
+.history-section {
+  border-top: 1px solid #273247;
+  margin-top: 18px;
+  padding-top: 12px;
+}
+
+.history-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #77849b;
+  font-size: 11px;
+  padding: 0 7px 8px;
+}
+
+.icon-button {
+  background: transparent;
+  color: #8997af;
+  border: none;
+  font-size: 17px;
+}
+
+.history-item {
+  display: flex;
+  align-items: center;
+  border-radius: 7px;
+  min-width: 0;
+  margin: 3px 0;
+}
+
+.history-item:hover,
+.history-item.selected {
+  background: #242e47;
+}
+
+.history-title {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: #aab6cb;
+  padding: 9px;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+}
+
+.history-item.selected .history-title {
+  color: #e8edf7;
+}
+
+.history-delete {
+  border: none;
+  background: transparent;
+  color: #77849b;
+  font-size: 17px;
+  padding: 5px 9px;
+}
+
+.history-delete:hover {
+  color: #ef7777;
+}
+
+.empty-history {
+  font-size: 11px;
+  color: #77849b;
+  padding: 0 8px;
 }
 
 /* Main workspace */
@@ -163,8 +254,6 @@ select:focus-visible {
   display: flex;
   flex-direction: column;
 }
-
-/* Animated intelligence orb */
 
 .orb-container {
   width: 240px;
@@ -265,7 +354,7 @@ h2 {
   line-height: 1.6;
 }
 
-/* Clean conversation */
+/* Conversation */
 
 .conversation {
   flex: 1;
@@ -289,8 +378,7 @@ h2 {
 .conversation-item {
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  margin: 20px 0 30px;
+  margin: 14px 0 20px;
 }
 
 .user-message {
@@ -319,6 +407,7 @@ h2 {
   padding: 12px 4px;
   align-self: stretch;
   overflow-wrap: anywhere;
+  min-width: 0;
 }
 
 .assistant-message small {
@@ -348,7 +437,6 @@ h2 {
   border-radius: 6px;
   padding: 5px 9px;
   font-size: 11px;
-  transition: 0.2s ease;
 }
 
 .message-action:hover {
@@ -366,7 +454,7 @@ h2 {
   border: 1px solid #303b51;
   padding: 10px;
   border-radius: 15px;
-  margin-top: 20px;
+  margin-top: 15px;
   flex-shrink: 0;
 }
 
@@ -395,11 +483,17 @@ h2 {
   width: 38px;
   height: 38px;
   font-size: 23px;
-  transition: 0.2s ease;
 }
 
 .send-button:hover:not(:disabled) {
   background: #a5b4fc;
+}
+
+.context-indicator {
+  font-size: 10px;
+  color: #77849b;
+  padding-top: 9px;
+  flex-shrink: 0;
 }
 
 /* Processing */
@@ -428,16 +522,26 @@ h2 {
   }
 }
 
-.error-message {
+.error-message,
+.notice-message {
   padding: 12px;
-  color: #ffaaaa;
-  background: #40252c;
   border-radius: 8px;
   font-size: 13px;
-  margin-top: 15px;
+  margin-top: 12px;
+  flex-shrink: 0;
 }
 
-/* Technical dashboards */
+.error-message {
+  color: #ffaaaa;
+  background: #40252c;
+}
+
+.notice-message {
+  color: #8ee4bd;
+  background: #18332d;
+}
+
+/* Dashboards */
 
 .dashboard {
   width: 100%;
@@ -454,7 +558,8 @@ h2 {
 .provider-card,
 .credit-card,
 .settings-card,
-.placeholder {
+.placeholder,
+.memory-card {
   background: #161e2e;
   border: 1px solid #273247;
   padding: 18px;
@@ -471,14 +576,16 @@ h2 {
 }
 
 .provider-card h3,
-.credit-card h3 {
+.credit-card h3,
+.memory-card h3 {
   margin: 0 0 8px;
   font-size: 15px;
 }
 
 .provider-card p,
 .credit-card p,
-.placeholder p {
+.placeholder p,
+.memory-card p {
   margin: 5px 0;
   font-size: 12px;
   color: #8997af;
@@ -509,20 +616,42 @@ h2 {
   transition: width 0.3s ease;
 }
 
-.secondary-button {
-  background: #242e47;
-  color: #dce3ff;
-  border: 1px solid #343f5b;
+.secondary-button,
+.primary-button,
+.danger-button {
   padding: 10px 15px;
   border-radius: 8px;
   font-size: 12px;
 }
 
-.secondary-button:hover {
+.secondary-button {
+  background: #242e47;
+  color: #dce3ff;
+  border: 1px solid #343f5b;
+}
+
+.secondary-button:hover:not(:disabled) {
   background: #303b56;
 }
 
-/* Council voting details */
+.primary-button {
+  background: #818cf8;
+  color: #101322;
+  border: 1px solid #818cf8;
+  font-weight: 600;
+}
+
+.danger-button {
+  background: #302029;
+  border: 1px solid #59343f;
+  color: #ef9999;
+}
+
+.danger-button:hover:not(:disabled) {
+  background: #482832;
+}
+
+/* Council */
 
 .votes {
   border-top: 1px solid #303b51;
@@ -546,7 +675,7 @@ h2 {
   color: #a5aebe;
 }
 
-/* Settings */
+/* Settings and memory forms */
 
 .settings-card label {
   display: block;
@@ -556,7 +685,8 @@ h2 {
 }
 
 .settings-card input,
-.settings-card select {
+.settings-card select,
+.settings-card textarea {
   width: 100%;
   padding: 12px;
   border: 1px solid #303b51;
@@ -565,17 +695,120 @@ h2 {
   color: white;
 }
 
+.settings-card textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+
 .saved {
   font-size: 12px;
   margin: 16px 0;
 }
 
+/* Memory dashboard */
+
+.memory-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  background: #161e2e;
+  border: 1px solid #273247;
+  padding: 20px;
+  border-radius: 12px;
+  margin: 20px 0;
+}
+
+.memory-summary strong {
+  font-size: 34px;
+  color: #c7d2fe;
+}
+
+.memory-summary span {
+  color: #8997af;
+  font-size: 12px;
+}
+
+.memory-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.memory-card p {
+  font-size: 14px;
+  white-space: pre-wrap;
+  margin: 12px 0;
+}
+
+.memory-category {
+  background: #242e47;
+  color: #a5b4fc;
+  padding: 5px 9px;
+  border-radius: 6px;
+  font-size: 10px;
+}
+
+.memory-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 15px;
+  flex-wrap: wrap;
+}
+
+/* Privacy toggle */
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.toggle-row h3 {
+  font-size: 14px;
+  margin: 0 0 8px;
+}
+
+.toggle-row p,
+.privacy-note {
+  color: #8997af;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.toggle {
+  width: 44px;
+  height: 25px;
+  border: none;
+  border-radius: 20px;
+  background: #303b51;
+  padding: 3px;
+  flex-shrink: 0;
+}
+
+.toggle span {
+  display: block;
+  width: 19px;
+  height: 19px;
+  background: #e8edf7;
+  border-radius: 50%;
+  transition: transform 0.2s ease;
+}
+
+.toggle.enabled {
+  background: #6366f1;
+}
+
+.toggle.enabled span {
+  transform: translateX(19px);
+}
+
 /* Responsive layout */
 
 @media (max-width: 650px) {
-
   .sidebar {
-    width: 120px;
+    width: 135px;
     padding: 15px 8px;
   }
 
@@ -588,9 +821,9 @@ h2 {
     display: none;
   }
 
-  .nav-button {
+  .nav-button,
+  .history-title {
     font-size: 11px;
-    padding: 10px 7px;
   }
 
   .main {
@@ -604,7 +837,6 @@ h2 {
 }
 
 @media (max-height: 650px) {
-
   .orb-container {
     width: 180px;
     height: 180px;
@@ -617,8 +849,13 @@ h2 {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+@media (max-height: 440px) {
+  .orb-container {
+    display: none;
+  }
+}
 
+@media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {

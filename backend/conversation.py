@@ -2,7 +2,7 @@
 import json
 import re
 import threading
-
+from intent import is_name_recall
 from router import classify_task, route_request
 from council import run_council
 from local_tools import try_local_calculation
@@ -143,13 +143,7 @@ def handle_memory_command(message, language):
 
         return local_response(answer)
 
-    normalized = normalize_message(message)
-
-    if normalized in (
-        "what is my name",
-        "mera naam kya hai",
-        "do you remember my name"
-    ):
+    if is_name_recall(message):
 
         saved = get_memory("name")
 
