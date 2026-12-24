@@ -1,0 +1,152 @@
+
+.markdown-content {
+  color: #e8edf7;
+  font-size: 15px;
+  line-height: 1.8;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.markdown-content p {
+  margin: 10px 0;
+}
+
+.markdown-content strong {
+  color: #f1f5ff;
+  font-weight: 650;
+}
+
+.markdown-content em {
+  color: #cbd5e1;
+}
+
+.markdown-content h1,
+.markdown-content h2,
+.markdown-content h3,
+.markdown-content h4 {
+  color: #f1f5ff;
+  margin: 20px 0 10px;
+  font-weight: 650;
+}
+
+.markdown-content h1 {
+  font-size: 25px;
+}
+
+.markdown-content h2 {
+  font-size: 21px;
+}
+
+.markdown-content h3 {
+  font-size: 18px;
+}
+
+.markdown-content ul,
+.markdown-content ol {
+  padding-left: 25px;
+  margin: 12px 0;
+}
+
+.markdown-content li {
+  margin: 6px 0;
+}
+
+.markdown-content code {
+  font-family: "SF Mono", Menlo, Consolas, monospace;
+  font-size: 13px;
+  background: #202b40;
+  color: #c7d2fe;
+  padding: 3px 6px;
+  border-radius: 5px;
+}
+
+.markdown-content pre {
+  background: #090e17;
+  border: 1px solid #303b51;
+  border-radius: 10px;
+  padding: 16px;
+  overflow-x: auto;
+  white-space: pre;
+  margin: 15px 0;
+}
+
+.markdown-content pre code {
+  background: transparent;
+  padding: 0;
+  color: #dce3ff;
+  white-space: pre;
+  line-height: 1.7;
+}
+
+.markdown-content blockquote {
+  border-left: 3px solid #818cf8;
+  padding: 4px 15px;
+  margin: 15px 0;
+  background: #161e2e;
+  color: #aab6cb;
+}
+
+.markdown-content table {
+  display: block;
+  width: 100%;
+  border-collapse: collapse;
+  overflow-x: auto;
+  margin: 18px 0;
+  font-size: 13px;
+}
+
+.markdown-content th,
+.markdown-content td {
+  border: 1px solid #303b51;
+  padding: 10px 14px;
+  text-align: left;
+}
+
+.markdown-content th {
+  background: #202b40;
+}
+
+.markdown-content tr:nth-child(even) {
+  background: #161e2e;
+}
+
+.markdown-content hr {
+  border: none;
+  border-top: 1px solid #303b51;
+  margin: 24px 0;
+}
+
+.markdown-content a {
+  color: #a5b4fc;
+  text-decoration: none;
+}
+
+.markdown-content a:hover {
+  text-decoration: underline;
+}
+
+.markdown-content img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 10px;
+}
+
+.markdown-content .katex {
+  font-size: 1.1em;
+  color: #e8edf7;
+}
+
+.markdown-content .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 12px 0;
+  margin: 15px 0;
+}
+
+.markdown-content > :first-child {
+  margin-top: 0;
+}
+
+.markdown-content > :last-child {
+  margin-bottom: 0;
+}
