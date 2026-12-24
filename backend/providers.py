@@ -64,6 +64,8 @@ def generate_response(
             "max_tokens": max_tokens,
             "stream": False
         }
+        if provider_id == "openai":
+            payload["max_completion_tokens"] = payload.pop("max_tokens")
 
         response = httpx.post(
             url,
