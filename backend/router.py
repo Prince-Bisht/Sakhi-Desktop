@@ -2,10 +2,12 @@
 import re
 import time
 import sqlite3
+import threading
 
-from config import PROVIDERS
+from config import PROVIDERS, MAX_OUTPUT_TOKENS
 from providers import generate_response
 from usage import record_usage
+from scoring import rank_providers
 
 
 ACTIVE_PROVIDERS = (
@@ -15,46 +17,37 @@ ACTIVE_PROVIDERS = (
 )
 
 
+# Prevent simultaneous requests from
+# bypassing local budget checks.
+ROUTER_LOCK = threading.Lock()
+
+
 TASK_KEYWORDS = {
     "coding": (
         "code", "python", "java", "c++",
         "javascript", "program", "debug",
         "algorithm", "function", "html",
         "css", "typescript", "rust",
-        "coding", "programming"
+        "coding", "programming",
+        "programming karo", "code likho",
+        "code bana", "error fix"
     ),
 
     "mathematics": (
         "calculate", "equation", "math",
         "integral", "derivative", "matrix",
         "probability", "algebra", "solve",
-        "calculation", "percentage"
+        "calculation", "percentage",
+        "hisab", "guna", "jod",
+        "ganit", "kitna hoga"
     ),
 
     "reasoning": (
         "analyze", "analyse", "compare",
         "strategy", "reasoning", "evaluate",
         "decision", "architecture", "plan",
-        "analysis"
-    )
-}
-
-
-PRIORITIES = {
-    "general": (
-        "gemini", "nvidia", "openai"
-    ),
-
-    "coding": (
-        "nvidia", "openai", "gemini"
-    ),
-
-    "mathematics": (
-        "openai", "nvidia", "gemini"
-    ),
-
-    "reasoning": (
-        "openai", "nvidia", "gemini"
+        "analysis", "samjhao",
+        "difference", "tulana"
     )
 }
 
@@ -71,12 +64,17 @@ def classify_task(message: str) -> str:
             1
             for keyword in keywords
             if re.search(
-                r"(?<!\w)" + re.escape(keyword) + r"(?!\w)",
+                r"(?<!\w)"
+                + re.escape(keyword)
+                + r"(?!\w)",
                 text
             )
         )
 
-    if re.search(r"\d+\s*[+\-*/]\s*\d+", text):
+    if re.search(
+        r"\d+\s*[+\-*/]\s*\d+",
+        text
+    ):
         scores["mathematics"] += 1
 
     best_category = max(
@@ -90,19 +88,32 @@ def classify_task(message: str) -> str:
     return best_category
 
 
+def get_provider_rankings(category: str) -> list:
+
+    return rank_providers(
+        category,
+        ACTIVE_PROVIDERS
+    )
+
+
 def get_available_providers(category: str) -> list:
 
-    priority = PRIORITIES.get(
-        category,
-        PRIORITIES["general"]
+    rankings = get_provider_rankings(
+        category
     )
 
     return [
-        provider_id
-        for provider_id in priority
-        if provider_id in ACTIVE_PROVIDERS
-        and PROVIDERS[provider_id].configured
+        item["provider"]
+        for item in rankings
+        if item["eligible"]
     ]
+
+
+def estimate_input_tokens(message: str) -> int:
+
+    # Conservative approximation for
+    # normal text, including Unicode.
+    return len(message.encode("utf-8")) + 64
 
 
 def route_request(message: str) -> dict:
@@ -116,29 +127,95 @@ def route_request(message: str) -> dict:
             "verified": False
         }
 
+    with ROUTER_LOCK:
+
+        try:
+            return execute_routing(message)
+
+        except (sqlite3.Error, OSError):
+
+            return {
+                "success": False,
+                "error": "Usage database unavailable",
+                "verified": False
+            }
+
+
+def execute_routing(message: str) -> dict:
+
     category = classify_task(message)
 
-    available = get_available_providers(category)
+    rankings = get_provider_rankings(
+        category
+    )
 
     attempts = []
+    skipped = []
 
-    for provider_id in available:
+    input_estimate = estimate_input_tokens(
+        message
+    )
 
-        # Start measuring response time
-        start_time = time.perf_counter()
+    eligible_providers = [
+        item
+        for item in rankings
+        if item["eligible"]
+    ]
 
-        # Generate AI response
-        result = generate_response(
-            provider_id,
-            message
+    if not eligible_providers:
+
+        return {
+            "success": False,
+            "category": category,
+            "error": "No eligible AI provider available",
+            "rankings": rankings,
+            "attempts": attempts,
+            "verified": False
+        }
+
+    for item in rankings:
+
+        provider_id = item["provider"]
+
+        if not item["eligible"]:
+
+            skipped.append({
+                "provider": provider_id,
+                "reason": "Budget or eligibility restriction"
+            })
+
+            continue
+
+        remaining = item["remaining_budget"]
+
+        output_limit = min(
+            MAX_OUTPUT_TOKENS,
+            remaining - input_estimate
         )
 
-        # Calculate latency in milliseconds
+        # Avoid requests with too little
+        # estimated output capacity.
+        if output_limit < 64:
+
+            skipped.append({
+                "provider": provider_id,
+                "reason": "Insufficient local token budget"
+            })
+
+            continue
+
+        start_time = time.perf_counter()
+
+        result = generate_response(
+            provider_id,
+            message,
+            max_tokens=output_limit
+        )
+
         latency_ms = (
             time.perf_counter() - start_time
         ) * 1000
 
-        # Save API usage in SQLite
         usage_recorded = False
 
         try:
@@ -157,23 +234,29 @@ def route_request(message: str) -> dict:
 
             usage_recorded = False
 
-        # Store attempt details
         attempts.append({
             "provider": provider_id,
+            "score": item["score"],
             "success": result.get("success", False),
             "http_status": result.get("http_status"),
             "error": result.get("error"),
             "usage": result.get("usage"),
             "latency_ms": round(latency_ms, 2),
-            "usage_recorded": usage_recorded
+            "usage_recorded": usage_recorded,
+            "max_output_tokens": output_limit
         })
 
-        # Return successful response
         if result.get("success"):
 
             result["category"] = category
 
+            result["routing_score"] = item["score"]
+
+            result["rankings"] = rankings
+
             result["attempts"] = attempts
+
+            result["skipped_providers"] = skipped
 
             result["fallback_used"] = (
                 len(attempts) > 1
@@ -188,13 +271,32 @@ def route_request(message: str) -> dict:
 
             result["verified"] = False
 
+            if not usage_recorded:
+                result["warning"] = (
+                    "Response received but usage "
+                    "could not be saved."
+                )
+
             return result
 
-    # All providers failed
+        # Stop further paid requests if
+        # usage accounting has failed.
+        if not usage_recorded:
+
+            return {
+                "success": False,
+                "category": category,
+                "error": "Usage recording failed",
+                "attempts": attempts,
+                "verified": False
+            }
+
     return {
         "success": False,
         "category": category,
-        "error": "No available provider succeeded",
+        "error": "No eligible provider succeeded",
+        "rankings": rankings,
         "attempts": attempts,
+        "skipped_providers": skipped,
         "verified": False
     }
