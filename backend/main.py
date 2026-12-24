@@ -3,11 +3,15 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+from security import authenticate_request
+
 from config import PROVIDERS
+
 from conversation import (
     handle_conversation,
     CONVERSATION_LOCK
 )
+
 from database import initialize_database
 from usage import get_usage_summary
 from scoring import rank_providers
@@ -27,9 +31,16 @@ from memory import (
 
 app = FastAPI(
     title="Sakhi AI Engine",
-    version="0.4.0"
+    version="0.5.0"
 )
 
+
+# Local backend authentication
+
+app.middleware("http")(authenticate_request)
+
+
+# Frontend connection permissions
 
 app.add_middleware(
     CORSMiddleware,
@@ -42,11 +53,19 @@ app.add_middleware(
     ],
     allow_credentials=False,
     allow_methods=[
-        "GET", "POST", "PUT", "DELETE"
+        "GET",
+        "POST",
+        "PUT",
+        "DELETE"
     ],
-    allow_headers=["Content-Type"]
+    allow_headers=[
+        "Content-Type",
+        "X-Sakhi-Token"
+    ]
 )
 
+
+# Request models
 
 class ChatRequest(BaseModel):
 
@@ -99,33 +118,48 @@ class MemoryRequest(BaseModel):
     )
 
 
+# Application information
+
 @app.get("/")
 def home():
 
     return {
         "application": "Sakhi",
         "status": "running",
-        "version": "0.4.0"
+        "version": "0.5.0"
     }
 
+
+# Backend health
 
 @app.get("/health")
 def health():
 
     return {
         "status": "healthy",
+
         "configured_providers": sum(
             PROVIDERS[p].configured
             for p in ACTIVE_PROVIDERS
         ),
+
         "total_providers": len(
             ACTIVE_PROVIDERS
         ),
+
         "local_tools_ready": True,
+
         "local_model_ready": False,
-        "memory_ready": True
+
+        "memory_ready": True,
+
+        "computer_tools_ready": True,
+
+        "authentication_enabled": True
     }
 
+
+# AI provider dashboard
 
 @app.get("/providers")
 def providers():
@@ -143,17 +177,29 @@ def providers():
     return [
         {
             "id": provider_id,
-            "name": PROVIDERS[provider_id].name,
-            "model": PROVIDERS[provider_id].model,
+
+            "name": PROVIDERS[
+                provider_id
+            ].name,
+
+            "model": PROVIDERS[
+                provider_id
+            ].model,
+
             "configured": PROVIDERS[
                 provider_id
             ].configured,
-            "statistics": scores.get(provider_id)
+
+            "statistics": scores.get(
+                provider_id
+            )
         }
 
         for provider_id in ACTIVE_PROVIDERS
     ]
 
+
+# API usage dashboard
 
 @app.get("/usage")
 def usage():
@@ -161,23 +207,33 @@ def usage():
     return get_usage_summary()
 
 
+# Main Sakhi conversation endpoint
+
 @app.post("/chat")
 def chat(request: ChatRequest):
 
     return handle_conversation(
         message=request.message,
+
         assistant_name=request.assistant_name,
+
         language=request.language,
+
         conversation_id=request.conversation_id,
+
         use_external_context=request.use_external_context
     )
 
+
+# Conversation history
 
 @app.get("/conversations")
 def conversations():
 
     return get_conversations()
 
+
+# Create conversation
 
 @app.post("/conversations")
 def new_conversation(
@@ -194,8 +250,12 @@ def new_conversation(
     }
 
 
+# Retrieve conversation messages
+
 @app.get("/conversations/{conversation_id}")
-def conversation_history(conversation_id: str):
+def conversation_history(
+    conversation_id: str
+):
 
     with CONVERSATION_LOCK:
 
@@ -211,11 +271,17 @@ def conversation_history(conversation_id: str):
                 detail="Conversation not found"
             )
 
-        return get_messages(conversation_id)
+        return get_messages(
+            conversation_id
+        )
 
+
+# Delete conversation
 
 @app.delete("/conversations/{conversation_id}")
-def remove_conversation(conversation_id: str):
+def remove_conversation(
+    conversation_id: str
+):
 
     with CONVERSATION_LOCK:
 
@@ -230,14 +296,20 @@ def remove_conversation(conversation_id: str):
             detail="Conversation not found"
         )
 
-    return {"success": True}
+    return {
+        "success": True
+    }
 
+
+# Retrieve saved memories
 
 @app.get("/memories")
 def memories():
 
     return get_all_memories()
 
+
+# Save or update memory
 
 @app.post("/memories")
 def add_memory(request: MemoryRequest):
@@ -259,8 +331,12 @@ def add_memory(request: MemoryRequest):
             detail=str(error)
         )
 
-    return {"success": True}
+    return {
+        "success": True
+    }
 
+
+# Delete saved memory
 
 @app.delete("/memories/{key}")
 def remove_memory(key: str):
@@ -276,8 +352,12 @@ def remove_memory(key: str):
             detail="Memory not found"
         )
 
-    return {"success": True}
+    return {
+        "success": True
+    }
 
+
+# Initialize local databases
 
 initialize_database()
 initialize_memory()

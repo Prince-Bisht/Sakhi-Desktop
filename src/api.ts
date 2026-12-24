@@ -1,5 +1,4 @@
-
-const API_URL = "http://127.0.0.1:8000";
+const API_URL = "/sakhi-api";
 
 export interface TokenUsage {
   input_tokens?: number | null;
@@ -24,6 +23,7 @@ export interface ChatResult {
   category?: string;
   usage?: TokenUsage;
   local_execution?: boolean;
+  tool_executed?: boolean;
   verified?: boolean;
   council_approved?: boolean;
   council_bypassed?: boolean;
@@ -35,6 +35,7 @@ export interface ChatResult {
   history_messages_available?: number;
   external_context_enabled?: boolean;
   votes?: Vote[];
+
   council?: {
     decision: string;
     approvals: number;
@@ -48,6 +49,7 @@ export interface Provider {
   name: string;
   model: string;
   configured: boolean;
+
   statistics?: {
     eligible: boolean;
     score: number;
@@ -91,10 +93,22 @@ export interface MemoryRecord {
   updated_at: string;
 }
 
+export interface HealthStatus {
+  status: string;
+  configured_providers: number;
+  total_providers: number;
+  memory_ready?: boolean;
+  local_tools_ready?: boolean;
+  local_model_ready?: boolean;
+  computer_tools_ready?: boolean;
+  authentication_enabled?: boolean;
+}
+
 async function request<T>(
   path: string,
   options: RequestInit = {}
 ): Promise<T> {
+
   const response = await fetch(
     `${API_URL}${path}`,
     options
@@ -113,6 +127,7 @@ function jsonRequest(
   method: string,
   data: unknown
 ): RequestInit {
+
   return {
     method,
     headers: {
@@ -123,12 +138,7 @@ function jsonRequest(
 }
 
 export function getHealth() {
-  return request<{
-    status: string;
-    configured_providers: number;
-    total_providers: number;
-    memory_ready?: boolean;
-  }>("/health");
+  return request<HealthStatus>("/health");
 }
 
 export function getProviders() {
@@ -146,6 +156,7 @@ export function sendMessage(
   conversationId: string | null = null,
   useExternalContext = false
 ) {
+
   return request<ChatResult>(
     "/chat",
     jsonRequest("POST", {
@@ -167,6 +178,7 @@ export function getConversations() {
 export function createConversation(
   title = "New conversation"
 ) {
+
   return request<{
     success: boolean;
     conversation_id: string;
@@ -179,6 +191,7 @@ export function createConversation(
 export function getConversationHistory(
   id: string
 ) {
+
   return request<SavedMessage[]>(
     `/conversations/${encodeURIComponent(id)}`
   );
@@ -187,6 +200,7 @@ export function getConversationHistory(
 export function deleteConversation(
   id: string
 ) {
+
   return request<{ success: boolean }>(
     `/conversations/${encodeURIComponent(id)}`,
     { method: "DELETE" }
@@ -202,6 +216,7 @@ export function saveMemory(
   value: string,
   category = "general"
 ) {
+
   return request<{ success: boolean }>(
     "/memories",
     jsonRequest("POST", {
@@ -213,6 +228,7 @@ export function saveMemory(
 }
 
 export function deleteMemory(key: string) {
+
   return request<{ success: boolean }>(
     `/memories/${encodeURIComponent(key)}`,
     { method: "DELETE" }

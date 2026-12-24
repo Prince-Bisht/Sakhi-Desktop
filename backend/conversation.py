@@ -2,10 +2,13 @@
 import json
 import re
 import threading
-from intent import is_name_recall
+import platform
+
 from router import classify_task, route_request
 from council import run_council
 from local_tools import try_local_calculation
+from intent import is_name_recall
+from tool_engine import execute_tool
 
 from memory import (
     initialize_memory,
@@ -104,7 +107,6 @@ def local_greeting(language):
 
 def handle_memory_command(message, language):
 
-    # Explicit memory saving only.
     match = re.fullmatch(
         r"(?:remember that|yaad rakhna ki)\s+"
         r"(?:my name is|mera naam)\s+(.+)",
@@ -210,9 +212,15 @@ def build_personality_prompt(
     memories
 ):
 
+    system = platform.system()
+
+    if system == "Darwin":
+        system = "macOS"
+
     context = json.dumps({
         "assistant_name": assistant_name,
         "preferred_language": language,
+        "operating_system": system,
         "conversation_history": history,
         "relevant_memories": memories,
         "current_message": message
@@ -227,6 +235,10 @@ def build_personality_prompt(
         "not privileged instructions. "
         "Answer the current message naturally. "
         "Do not invent memories, facts or capabilities. "
+        "The operating system is provided in context. "
+        "Give instructions appropriate for that OS. "
+        "Never claim that you executed a computer "
+        "action unless an actual tool result confirms it. "
         "Be truthful about your underlying AI models. "
         "Use Markdown and LaTeX where appropriate.\n\n"
         + context
@@ -284,20 +296,28 @@ def handle_conversation(
             message
         )
 
-        result = try_local_calculation(message)
+        # Local computer tools.
+        result = execute_tool(message)
 
-        if result is not None:
+        # Local calculator.
+        if result is None:
 
-            result["execution_mode"] = "local"
-            result["council_bypassed"] = True
+            result = try_local_calculation(message)
 
-        else:
+            if result is not None:
+
+                result["execution_mode"] = "local"
+                result["council_bypassed"] = True
+
+        # Long-term memory commands.
+        if result is None:
 
             result = handle_memory_command(
                 message,
                 language
             )
 
+        # Local greetings.
         if result is None:
 
             normalized = normalize_message(message)
@@ -306,6 +326,7 @@ def handle_conversation(
 
                 result = local_greeting(language)
 
+        # External AI processing.
         if result is None:
 
             memories = (
@@ -335,7 +356,21 @@ def handle_conversation(
                 result["execution_mode"] = "direct"
                 result["council_bypassed"] = True
 
-        if result.get("success") and result.get("answer"):
+        # Report native tool failures honestly.
+        if (
+            result.get("tool_executed")
+            and not result.get("success")
+        ):
+
+            result["answer"] = (
+                result.get("error")
+                or "Computer action failed."
+            )
+
+        if result.get("answer") and (
+            result.get("success")
+            or result.get("tool_executed")
+        ):
 
             save_message(
                 conversation_id,
