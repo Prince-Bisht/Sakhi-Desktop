@@ -210,7 +210,7 @@ def usage():
 # Main Sakhi conversation endpoint
 
 @app.post("/chat")
-def chat(request: ChatRequest):
+async def chat(request: ChatRequest):
 
     return handle_conversation(
         message=request.message,
@@ -361,3 +361,16 @@ def remove_memory(key: str):
 
 initialize_database()
 initialize_memory()
+
+
+@app.on_event("startup")
+async def report_computer_access():
+    import threading
+    import sys
+    import os
+    from accessibility_engine import accessibility_ready
+    print("SAKHI computer preflight:",
+          "pid=", os.getpid(),
+          "main_thread=", threading.current_thread() is threading.main_thread(),
+          "accessibility=", accessibility_ready(),
+          "python=", sys.executable, flush=True)
