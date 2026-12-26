@@ -43,6 +43,3 @@ target/
 *.gguf
 checkpoints/
 training-data/
-
-# Private local databases
-backend/data/
